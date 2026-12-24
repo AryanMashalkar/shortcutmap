@@ -1,7 +1,7 @@
 # ShortcutMap
 
 Finds places on divided roads where the legal way is so long that riders may be tempted to go the wrong way.
-Road Safety Hackathon 2027, Theme 2. Bhubaneswar and Cuttack.
+Road Safety Hackathon 2027, Theme 2. Six Odisha areas, in English, Hindi and Odia.
 
 **Live demo:** https://aryanmashalkar.github.io/shortcutmap/
 

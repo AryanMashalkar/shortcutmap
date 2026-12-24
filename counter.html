@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wrong-side counter</title>
+<style>body{font:18px system-ui;margin:16px;max-width:520px}button{width:100%;padding:28px;margin:6px 0;font-size:22px}
+input{width:100%;padding:10px;font-size:18px}table{width:100%}</style>
+<h2>Wrong-side counter</h2>
+<p><a href="index.html#app">Back to the map</a></p>
+<p>Stand on a footpath, well off the road. Count two-wheelers passing for 30 minutes.</p>
+<input id="site" placeholder="Spot rank and place">
+<button data-k="right">Right way: <span>0</span></button>
+<button data-k="wrong">Wrong way: <span>0</span></button>
+<p id="sum"></p><button id="save">Download CSV</button>
+<script>
+let log=JSON.parse(localStorage.getItem('log')||'[]');
+const show=()=>{const s=site.value,n=k=>log.filter(r=>r[0]===s&&r[2]===k).length,r=n('right'),w=n('wrong');
+document.querySelectorAll('[data-k] span').forEach(e=>e.textContent=n(e.parentNode.dataset.k));
+sum.textContent=r+w?`${(100*w/(r+w)).toFixed(1)}% wrong way (${w} of ${r+w})`:''};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(!site.value)return site.focus();
+log.push([site.value,new Date().toISOString(),b.dataset.k]);localStorage.setItem('log',JSON.stringify(log));show()});
+site.value=decodeURIComponent((location.hash.match(/site=([^&]*)/)||[,''])[1]);
+site.oninput=show;
+save.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(
+['site,time,direction\n'+log.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));
+a.download='counts.csv';a.click()};
+show();
+</script>
