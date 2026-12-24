@@ -80,6 +80,7 @@ h3{font-size:15px;font-weight:700;margin-bottom:8px}
 .tools,.credit{z-index:2}
 body[data-view=rider] .tools,body[data-view=truck] .tools{opacity:.0;pointer-events:none}
 body[data-view=rider] #views,body[data-view=truck] #views{top:14px}
+body[data-view=rider] .credit,body[data-view=truck] .credit{color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
 body[data-view=rider] #legend,body[data-view=truck] #legend{display:none}
 @media(max-width:860px){#views{top:58px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -277,7 +278,7 @@ addEventListener('keydown',e=>{if(!$('intro').hidden||/INPUT|SELECT/.test(e.targ
 addEventListener('resize',()=>{setMode(whole);closeUp()});
 const h=new URLSearchParams(location.hash.slice(1));list();select(D.spots[(+h.get('spot')||1)-1]);if(h.has('whole'))setMode(true);document.fonts.ready.then(()=>{draw();closeUp()});
 </script><script>
-// Driver views. Real road geometry; vehicles, lamps and speeds are illustration.
+// Driver views. Real road geometry; lanes, roadside, signs, vehicles and speeds are illustration.
 (()=>{
 const C=$('pov'),g=C.getContext('2d');let mode='map',raf=0,W=0,H=0,F=1,cx=0,cam;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -294,16 +295,23 @@ function poly(pts,color){const v=clip(pts.map(p=>view(...p)));if(v.length<3)retu
 function strip(a,b,half,color,z=0,shift=0){const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ex=(b[0]-a[0])/l,ey=(b[1]-a[1])/l,nx=-ey,ny=ex,e=half*.5;
  poly([[a[0]+nx*(shift+half)-ex*e,a[1]+ny*(shift+half)-ey*e,z],[b[0]+nx*(shift+half)+ex*e,b[1]+ny*(shift+half)+ey*e,z],[b[0]+nx*(shift-half)+ex*e,b[1]+ny*(shift-half)+ey*e,z],[a[0]+nx*(shift-half)-ex*e,a[1]+ny*(shift-half)-ey*e,z]],color)}
 function glow(p,z,rgb,r){const v=view(p[0],p[1],z);if(v[2]<=1)return;const[x,y]=scr(v),R=clamp(F*r/v[2],2,220),gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,`rgba(${rgb},1)`);gr.addColorStop(.2,`rgba(${rgb},.5)`);gr.addColorStop(1,`rgba(${rgb},0)`);g.globalCompositeOperation='lighter';g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2);g.globalCompositeOperation='source-over'}
+const horizon=()=>H*.46-F*Math.tan(Math.asin(-cam.Fw[2]));
 function scene(around){
- const hz=H*.46-F*Math.tan(Math.asin(-cam.Fw[2]));
- let s=g.createLinearGradient(0,0,0,hz);s.addColorStop(0,'#101a33');s.addColorStop(.7,'#3b3a55');s.addColorStop(1,'#c87a4a');g.fillStyle=s;g.fillRect(0,0,W,hz);
- s=g.createLinearGradient(0,hz,0,H);s.addColorStop(0,'#2a2622');s.addColorStop(1,'#12140f');g.fillStyle=s;g.fillRect(0,hz,W,H-hz);
+ const hz=horizon();
+ let s=g.createLinearGradient(0,0,0,hz);s.addColorStop(0,'#4f7fb8');s.addColorStop(.65,'#a9c4d8');s.addColorStop(1,'#f1d9b4');g.fillStyle=s;g.fillRect(0,0,W,hz+1);
+ /* far tree line, turning with the camera */
+ const turn=Math.atan2(cam.Fw[0],cam.Fw[1])*F;g.fillStyle='#7b8d78';g.beginPath();g.moveTo(0,hz+2);for(let x=0;x<=W+10;x+=10){const k=x+turn;g.lineTo(x,hz-8-5*Math.abs(Math.sin(k*.021))-4*Math.abs(Math.sin(k*.057)))}g.lineTo(W,hz+2);g.fill();
+ s=g.createLinearGradient(0,hz,0,H);s.addColorStop(0,'#9b9c72');s.addColorStop(.35,'#7f8a4e');s.addColorStop(1,'#6d6a43');g.fillStyle=s;g.fillRect(0,hz,W,H-hz);
  const near=roads.filter(r=>r.b[2]>around[0]-450&&r.b[0]<around[0]+450&&r.b[3]>around[1]-450&&r.b[1]<around[1]+450);
  const segs=(k,fn)=>{for(const r of near)if(r.k===k)for(let i=1;i<r.q.length;i++){const a=r.q[i-1],b=r.q[i],mx=(a[0]+b[0])/2-cam.p[0],my=(a[1]+b[1])/2-cam.p[1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
    if(mx*cam.Fw[0]+my*cam.Fw[1]>-l&&Math.hypot(mx,my)<420+l)fn(a,b,l)}};
- segs(1,(a,b)=>strip(a,b,2.8,'#2b2d31'));
- segs(2,(a,b)=>strip(a,b,5.3,'#c9c2ae'));segs(2,(a,b)=>strip(a,b,5,'#34373d'));
- segs(2,(a,b,l)=>{for(let d=0;d<l;d+=9){const p=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];if(Math.hypot(p(d/l)[0]-cam.p[0],p(d/l)[1]-cam.p[1])<160)strip(p(d/l),p(Math.min(1,(d+3.5)/l)),.09,'#e9e4d4',.01)}});
+ segs(1,(a,b)=>strip(a,b,3.6,'#a8916b'));segs(1,(a,b)=>strip(a,b,2.8,'#6b6a66'));
+ segs(2,(a,b)=>strip(a,b,7.4,'#ab9672'));   /* earth verge */
+ segs(2,(a,b)=>strip(a,b,5.8,'#5d5d61'));   /* paved shoulder */
+ segs(2,(a,b)=>strip(a,b,4.1,'#ebe9df'));segs(2,(a,b)=>strip(a,b,3.94,'#46474d'));
+ segs(2,(a,b,l)=>{const q=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],m=q(.5);if(Math.hypot(m[0]-cam.p[0],m[1]-cam.p[1])>200+l/2)return;
+   strip(a,b,.09,'#e9b81a',.012,-3.72);for(const k of[-2.7,-1.1,1.1,2.7])strip(a,b,.3,'rgba(18,18,22,.17)',.008,k);
+   for(let d=0;d<l;d+=9){const c=q(d/l);if(Math.hypot(c[0]-cam.p[0],c[1]-cam.p[1])<180)strip(c,q(Math.min(1,(d+3.5)/l)),.08,'#f4f2e8',.014)}});
 }
 /* chains of one-way carriageway, so traffic flows without popping at every map segment */
 const chains=(()=>{const raw=D.lanes.map(l=>l.map(M)).filter(l=>l.length>1),key=p=>p.join(),next=new Map(),used=new Set(),ends=new Set(raw.map(l=>key(l.at(-1))));
@@ -315,8 +323,7 @@ const grid=new Map();for(const r of roads)for(let i=1;i<r.q.length;i++){const a=
  for(let j=0;j<=n;j++){const p=[a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n],k=Math.floor(p[0]/16)+','+Math.floor(p[1]/16);(grid.get(k)||grid.set(k,[]).get(k)).push(p)}}
 function onRoad(p,r){const i=Math.floor(p[0]/16),j=Math.floor(p[1]/16);for(let x=i-1;x<=i+1;x++)for(let y=j-1;y<=j+1;y++)for(const q of grid.get(x+','+y)||[])if(Math.hypot(p[0]-q[0],p[1]-q[1])<r)return true;return false}
 function barriers(P){if(P.bars)return P.bars;const out=[];for(let s=2,i=0;s<P.len;s+=3.2,i++){const h=P.head(s),c=P.at(s);
-  const m=off(c,h,-5.6),k=off(c,h,6);if(!onRoad(m,3.4))out.push({p:m,h,i,median:true});if(!onRoad(k,3.4))out.push({p:k,h,i,median:false})}return P.bars=out}
-
+  const m=off(c,h,-6.2),k=off(c,h,6.4);if(!onRoad(m,3.4))out.push({p:m,h,i,median:true});if(Math.floor(i/40)%3===0&&!onRoad(k,3.4))out.push({p:k,h,i,median:false})}return P.bars=out}
 /* a vehicle is a few boxes: [lateral, forward, base height, width, length, height, colour] */
 const wheels=(x,a,b,r)=>[[-x,a,0,.3,r,r,'#08090b'],[x,a,0,.3,r,r,'#08090b'],[-x,b,0,.3,r,r,'#08090b'],[x,b,0,.3,r,r,'#08090b']];
 const car=c=>({half:.6,front:2.05,low:.7,parts:[...wheels(.8,1.3,-1.3,.62),[0,0,.35,1.75,4.1,.6,c],[0,-.25,.95,1.6,2.2,.55,'#17202e'],[0,-.3,1.5,1.62,1.7,.1,c]]});
@@ -336,13 +343,35 @@ const dist=p=>Math.hypot(p[0]-cam.p[0],p[1]-cam.p[1]);
 const ahead=p=>(p[0]-cam.p[0])*cam.Fw[0]+(p[1]-cam.p[1])*cam.Fw[1];
 /* vehicle with headlights, tail lights and the pool of light on the road */
 function vehicle(kind,p,h){const toCam=(cam.p[0]-p[0])*Math.sin(h)+(cam.p[1]-p[1])*Math.cos(h),f=kind.front,near=dist(p)<150;
- if(near){g.globalCompositeOperation='lighter';poly([[...off(p,h,kind.half+.2,f),.03],[...off(p,h,-kind.half-.2,f),.03],[...off(p,h,-kind.half-1.6,f+11),.03],[...off(p,h,kind.half+1.6,f+11),.03]],'rgba(255,225,160,.07)');g.globalCompositeOperation='source-over';solid(kind.parts,p,h)}
- for(const k of kind.half?[-kind.half,kind.half]:[0]){if(toCam>f)glow(off(p,h,k,f),kind.low,'255,246,220',.55);else if(toCam<-f||!near)glow(off(p,h,k,-f),kind.low,'255,45,25',.32)}}
+ if(near){g.globalCompositeOperation='lighter';poly([[...off(p,h,kind.half+.2,f),.03],[...off(p,h,-kind.half-.2,f),.03],[...off(p,h,-kind.half-1.6,f+11),.03],[...off(p,h,kind.half+1.6,f+11),.03]],'rgba(255,240,200,.035)');g.globalCompositeOperation='source-over';solid(kind.parts,p,h)}
+ for(const k of kind.half?[-kind.half,kind.half]:[0]){if(toCam>f)glow(off(p,h,k,f),kind.low,'255,246,220',.26);else if(toCam<-f||!near)glow(off(p,h,k,-f),kind.low,'255,45,25',.18)}}
 function helmet(p,color){const v=view(p[0],p[1],1.88);if(v[2]<=1)return;const[x,y]=scr(v),r=F*.19/v[2];g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='rgba(8,10,14,.55)';g.fillRect(x-r*.85,y-r*.1,r*1.7,r*.4)}
 function scooter(p,h){vehicle(SCOOTER,p,h);helmet(p,'#f4f1e6')}
-function lamp(p){poly([[p[0]-.09,p[1],0],[p[0]+.09,p[1],0],[p[0]+.09,p[1],7],[p[0]-.09,p[1],7]],'#6a6e76');glow(p,7,'255,190,90',1.5)}
-function barrier(b){if(b.median){solid([[0,0,0,.55,2.9,.35,'#8f8b80'],[0,0,.35,.3,2.9,.5,b.i%2?'#f2c21b':'#23252a']],b.p,b.h);if(b.i%4===0)glow(b.p,.95,'255,200,60',.12)}
- else{solid([[0,0,0,.14,.14,.8,'#70747c'],[0,0,.55,.08,3.2,.28,'#b9bec6']],b.p,b.h);if(b.i%4===0)glow(b.p,.7,'255,70,40',.1)}}
+function lamp(p){poly([[p[0]-.09,p[1],0],[p[0]+.09,p[1],0],[p[0]+.09,p[1],7],[p[0]-.09,p[1],7]],'#7c828a');glow(p,7,'255,240,205',.3)}
+function bush(p,i){const v=view(p[0],p[1],.75);if(v[2]<=1)return;const[x,y]=scr(v),R=F*.6/v[2];g.fillStyle=i%2?'#3f6b36':'#4d7d3c';g.beginPath();g.arc(x,y,R,0,7);g.arc(x+R*.8,y+R*.25,R*.7,0,7);g.arc(x-R*.8,y+R*.3,R*.7,0,7);g.fill();
+ if(i%3===0){g.fillStyle='#e0719a';for(const[dx,dy]of[[-.5,-.3],[.3,-.55],[.7,.1]]){g.beginPath();g.arc(x+dx*R,y+dy*R,Math.max(.6,R*.17),0,7);g.fill()}}}
+function barrier(b){if(b.median){solid([[0,0,0,.35,3.25,.3,b.i%2?'#e9b81a':'#2a2c32']],off(b.p,b.h,.6),b.h);if(b.i%2===0&&dist(b.p)<95)bush(off(b.p,b.h,-.3),b.i/2)}
+ else solid([[0,0,0,.14,.14,.8,'#6f737b'],[0,0,.55,.08,3.2,.28,'#c6cbd3']],b.p,b.h)}
+/* roadside scenery, placed by a fixed hash so it never moves */
+const rnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)},cells=new Map(),CELL=14;
+function scenery(i,j){const key=i+','+j;let c=cells.get(key);if(c!==undefined)return c;const p=[(i+rnd(i,j))*CELL,(j+rnd(j,i))*CELL],r=rnd(i+7,j-3);c=null;
+ if(!onRoad(p,9))c=onRoad(p,26)&&r<.3?{p,type:'house',v:rnd(i,j+9)}:r<.6?{p,type:r<.44?'palm':'tree',v:rnd(i+2,j)}:null;cells.set(key,c);return c}
+function tree(o){const palm=o.type==='palm',h=palm?6.5+o.v*3:2.8+o.v*2,t=palm?.16:.24;poly([[o.p[0]-t,o.p[1],0],[o.p[0]+t,o.p[1],0],[o.p[0]+t*.6,o.p[1],h],[o.p[0]-t*.6,o.p[1],h]],'#6d5137');
+ const v=view(o.p[0],o.p[1],h);if(v[2]<=1)return;const[x,y]=scr(v),R=F/v[2];
+ if(palm){g.strokeStyle='#3f6b33';g.lineWidth=Math.max(1,R*.3);g.lineCap='round';g.beginPath();for(let i=0;i<7;i++){const a=i*.9+o.v*6;g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*R*1.5,y-R*1.3+Math.sin(a)*R*.5,x+Math.cos(a)*R*2.7,y+Math.sin(a)*R*1.1)}g.stroke()}
+ else for(const[dx,dy,r,c]of[[-.9,.3,1.4,'#3d6134'],[.9,.2,1.5,'#476e38'],[0,-.7,1.6,'#587f40']]){g.fillStyle=c;g.beginPath();g.arc(x+dx*R,y+dy*R,r*R,0,7);g.fill()}}
+const PAINT=['#dcc9a2','#c98f7a','#8fb0b6','#e8e2d4','#b9c48f','#d8a94f'],AWNING=['#2b62a8','#b8332a','#1f8a52'];
+function house(o){const w=5+o.v*4,ht=3+(o.v>.7?2.8:0),h=o.v*6.28;solid([[0,0,0,w,5,ht,PAINT[Math.floor(o.v*97)%6]],[0,0,ht,w+.3,5.3,.25,'#8d877c'],[0,2.55,0,1.1,.12,2,'#3a2c22'],[0,2.9,2.3,w*.9,.8,.16,AWNING[Math.floor(o.v*31)%3]]],o.p,h)}
+function milestone(p,h,text){solid([[0,0,0,.65,.3,.6,'#f4f1e6'],[0,0,.6,.65,.3,.3,'#f2c21b']],p,h);const v=view(p[0],p[1],.42),px=F*.2/v[2];if(v[2]>1&&px>7){const[x,y]=scr(v);g.fillStyle='#14161a';g.font=`700 ${px}px Ov`;g.textAlign='center';g.fillText(text,x,y);g.textAlign='left'}}
+/* green overhead board across the carriageway */
+function gantry(c,h,lines){for(const k of[6.5,-6])solid([[0,0,0,.25,.25,6.9,'#8b9098']],off(c,h,k),h);
+ const face=(k,z0,z1,col)=>{const a=off(c,h,k),b=off(c,h,-k);poly([[a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1]],col)};face(4.7,4.9,7.1,'#f4f4ee');face(4.55,5.02,6.98,'#0a6847');
+ const v=view(c[0],c[1],6);if(ahead(c)<4||v[2]<=2)return;const[x,y]=scr(v),px=F*.74/v[2];if(px<5)return;
+ g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`900 ${px}px Ov`;g.fillText(lines[0],x,y-px*.55);g.font=`700 ${px*.75}px Ov`;g.fillText(lines[1],x,y+px*.6);g.textAlign='left';g.textBaseline='alphabetic'}
+/* boards along the legal way: name the road, warn before each U-turn */
+function boards(P){if(P.signs)return P.signs;const name=road(cur).split(';')[0],at=cur.turns.map(u=>{let best=0,d=1e9;for(let s=0;s<=P.len;s+=8){const q=P.at(s),n=Math.hypot(q[0]-u[0],q[1]-u[1]);if(n<d){d=n;best=s}}return best});
+ const out=[{s:Math.min(80,P.len),lines:[name,'Keep left']}];for(const s of at)if(s>150)out.push({s:s-90,lines:['U-turn ahead','90 m, keep right']});
+ for(let s=800;s<P.len-200;s+=1000)if(!at.some(u=>Math.abs(u-s)<260))out.push({s,lines:[name,'No wrong-way driving']});return P.signs=out}
 /* everything that stands on the road, painted far to near */
 function world(around,t,P,s0,avoid){const list=[],add=(p,fn)=>{const d=dist(p);if(ahead(p)>-6&&d<320)list.push([d,fn])};
  for(const c of chains){if(c.b[2]<around[0]-320||c.b[0]>around[0]+320||c.b[3]<around[1]-320||c.b[1]>around[1]+320)continue;
@@ -350,9 +379,12 @@ function world(around,t,P,s0,avoid){const list=[],add=(p,fn)=>{const d=dist(p);i
   for(let k=0,n=Math.floor(c.len/46);k<n;k++){const s=(k*46+t*(9+k%3*2)+(k*17)%23)%c.len,h=c.head(s),p=off(c.at(s),h,k%2?1.9:-1.9);
    if(avoid(p))continue;const kind=FLEET[(k*7+Math.floor(c.len))%FLEET.length];add(p,()=>vehicle(kind,p,h))}}
  for(let s=Math.floor((s0+260)/32)*32;s>s0-20;s-=32){if(s<0||s>P.len)continue;const p=off(P.at(s),P.head(s),6.6);add(p,()=>lamp(p))}
+ for(let i=Math.floor((around[0]-170)/CELL);i<=(around[0]+170)/CELL;i++)for(let j=Math.floor((around[1]-170)/CELL);j<=(around[1]+170)/CELL;j++){const o=scenery(i,j);if(!o||dist(o.p)>170||dist(o.p)<(o.type==='house'?16:8))continue;add(o.p,()=>o.type==='house'?house(o):tree(o))}
+ for(let s=Math.ceil(s0/100)*100;s<s0+260&&s<P.len;s+=100){const h=P.head(s),m=off(P.at(s),h,7.2);if(!onRoad(m,3))add(m,()=>milestone(m,h,road(cur).startsWith('NH')?road(cur).split(';')[0]:'km '+(s/1000).toFixed(1)))}
+ for(const b of boards(P)){if(b.s<s0+6||b.s>s0+310)continue;const c=P.at(b.s),h=P.head(b.s);add(c,()=>gantry(c,h,b.lines))}
  for(const u of cur.turns){if(Math.hypot(u[0]-around[0],u[1]-around[1])>220)continue;const h=P.head(s0);for(const k of[-1,1]){const p=off(u,h,k*7.5);
    add(p,()=>{solid([[0,0,0,.2,.2,1,'#2b2d31'],[-.7,0,.9,.7,.18,.5,'#f2c21b'],[0,0,.9,.7,.18,.5,'#23252a'],[.7,0,.9,.7,.18,.5,'#f2c21b']],p,h);if(Math.floor(t*3)%2===0)glow(p,1.6,'255,170,30',.4)})}}
- return{add,paint(){list.sort((a,b)=>b[0]-a[0]).forEach(x=>x[1]())}}}
+ return{add,paint(){list.sort((a,b)=>b[0]-a[0]);let hazed=false;const haze=()=>{hazed=true;const hz=horizon(),f=g.createLinearGradient(0,hz-22,0,hz+34);f.addColorStop(0,'rgba(236,218,188,0)');f.addColorStop(.45,'rgba(236,218,188,.4)');f.addColorStop(1,'rgba(236,218,188,0)');g.fillStyle=f;g.fillRect(0,hz-22,W,56)};for(const x of list){if(!hazed&&x[0]<150)haze();x[1]()}if(!hazed)haze()}}}
 function hud(title,sub,tag){const x=18,bw=Math.min(W-free()-36,560),y=H-120;g.fillStyle='rgba(8,10,14,.82)';g.beginPath();g.roundRect(x,y,bw,102,10);g.fill();
  g.textBaseline='alphabetic';g.fillStyle='#fff6e3';let size=24;do{g.font=`900 ${size--}px Ov`}while(g.measureText(title).width>bw-32&&size>13);g.fillText(title,x+16,y+38);
  g.fillStyle='#aab2c0';g.font='400 14px Ov';const words=sub.split(' ');let line='',ly=y+64;for(const w of words){if(g.measureText(line+w).width>bw-32){g.fillText(line,x+16,ly);line='';ly+=18}line+=w+' '}g.fillText(line,x+16,ly);
@@ -371,7 +403,7 @@ function rider(t){const{P,turns,time,step,dur}=trip;t=clamp(t,0,dur);let i=1;whi
  W3.add(p,()=>scooter(p,h));W3.paint();
  const turn=turns.findIndex(u=>Math.abs(s-u)<55);
  hud(s>=P.len-1?`Arrived after ${fmt(cur.legal_m)} and ${clock(cur.legal_m*.12)}`:`${fmt(Math.round(s))} of ${fmt(cur.legal_m)}, ${clock(s*.12)}`,
-  s>=P.len-1?`The wrong way was ${fmt(cur.wrong_way_m)}. That gap is the temptation.`:'The legal way, at a steady 30 km/h. Vehicles and lamps are illustration.',turn>=0?'U-turn':fast?'Fast-forward':'')}
+  s>=P.len-1?`The wrong way was ${fmt(cur.wrong_way_m)}. That gap is the temptation.`:'The legal way, at a steady 30 km/h. Vehicles, buildings and roadside are illustration.',turn>=0?'U-turn':fast?'Fast-forward':'')}
 
 /* truck driver: a rider comes the wrong way. Stops short of contact. */
 let meet=null;
@@ -390,7 +422,7 @@ function truck(t){const{P,end,gap0}=meet,v1=60/3.6,v2=30/3.6,stop=12,hit=(gap0-s
  g.strokeStyle='#1a1d24';g.lineWidth=16;g.beginPath();g.arc(cx+W*.16,H*1.06,H*.22,Math.PI,0);g.stroke();
  const p=view(sp[0],sp[1],2.3);if(p[2]>1){const[x,y]=scr(p);g.font='700 14px Ov';const label=`${gap} m`,tw=g.measureText(label).width+18;g.fillStyle='#ff3b24';g.beginPath();g.roundRect(x-tw/2,y-30,tw,26,5);g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(label,x-tw/2+9,y-16)}
  hud(t>=hit?`${hit.toFixed(1)} seconds to close from ${Math.round(gap0)} metres`:'A two-wheeler is coming straight at you',
-  `Truck at 60 km/h, rider at 30 km/h: the gap closes by 25 metres every second. Speeds are assumed.`,t>=hit?'Stopped before contact':'');
+  `Truck at 60 km/h, rider at 30 km/h: the gap closes by 25 metres every second. Speeds are assumed; the scenery is illustration.`,t>=hit?'Stopped before contact':'');
 }
 
 function size(){const r=Math.min(devicePixelRatio||1,1.5);W=C.clientWidth;H=C.clientHeight;C.width=W*r;C.height=H*r;g.setTransform(r,0,0,r,0,0);cx=(W-free())/2;F=Math.min(H*1.05,(W-free())*1.05)}
